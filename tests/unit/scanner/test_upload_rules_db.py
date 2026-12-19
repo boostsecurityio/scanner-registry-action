@@ -73,18 +73,18 @@ def _create_rules_realm(
 
 def _init_repo(git_root: Path) -> None:
     """Initialize an empty git repo."""
-    check_call(["git", "init"], cwd=git_root)  # noqa: S603 S607 noboost
+    check_call(["git", "init"], cwd=git_root)  # noqa: S607 noboost
     check_call(  # noboost
-        ["git", "commit", "--allow-empty", "-m", "first commit"],  # noqa: S603 S607
+        ["git", "commit", "--allow-empty", "-m", "first commit"],  # noqa: S607
         cwd=git_root,
     )
 
 
 def _commit_all_changes(git_root: Path, message: str = "commit") -> None:
     """Commit all changes in the git_root repo."""
-    check_call(["git", "add", "-A"], cwd=git_root)  # noqa: S603 S607 noboost
-    check_call(  # noboost
-        ["git", "commit", "-am", message],  # noqa: S603 S607
+    check_call(["git", "add", "-A"], cwd=git_root)  # noqa: S607 noboost
+    check_call(  # noqa: S603 noboost
+        ["git", "commit", "-am", message],  # noqa: S607
         cwd=git_root,
     )
 

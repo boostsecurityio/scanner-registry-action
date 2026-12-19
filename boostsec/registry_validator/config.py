@@ -1,4 +1,5 @@
 """Scanners & rules config."""
+
 from pathlib import Path
 
 from pydantic import BaseModel

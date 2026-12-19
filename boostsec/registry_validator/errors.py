@@ -1,4 +1,5 @@
 """CLI errors."""
+
 from typing import Any
 
 

@@ -21,14 +21,12 @@ runs:
   steps:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
-        python-version: "3.12"
-    - name: Install poetry
-      run: pip3 install --pre "poetry==1.4.2"
-      shell: bash
+        python-version: "3.15"
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        cache-dependency-glob: ${{ github.action_path }}/uv.lock
     - name: Install dependencies
-      run: |
-        cp ${{ github.action_path }}/pyproject.toml ${{ github.action_path }}/poetry.lock . && \
-          poetry install --no-root --without dev
+      run: uv sync --frozen --no-dev --project ${{ github.action_path }}
       shell: bash
     - uses: dorny/paths-filter@4512585405083f25c027a35db413c2b3b9006d50 # v2.11.1
       id: changes
@@ -39,26 +37,22 @@ runs:
     - name: Validate rules database
       if: steps.changes.outputs.rules == 'true'
       run: |
-        poetry run python -m boostsec.registry_validator.validate_rules_db \
+        uv run --frozen --no-dev --project ${{ github.action_path }} python -m boostsec.registry_validator.validate_rules_db \
           --registry-path ${{ inputs.registry_path }}
       shell: bash
       env:
-        PYTHONPATH: ${{ github.action_path }}
         BOOSTSEC_DOC_BASE_URL: ${{ inputs.docs_url }}
     - name: Validate namespaces
       run: |
-        poetry run python -m boostsec.registry_validator.validate_namespaces \
+        uv run --frozen --no-dev --project ${{ github.action_path }} python -m boostsec.registry_validator.validate_namespaces \
           --registry-path ${{ inputs.registry_path }}
       shell: bash
-      env:
-        PYTHONPATH: ${{ github.action_path }}
     - name: Upload rules database
       if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       run: |
-        poetry run python -m boostsec.registry_validator.upload_rules_db \
+        uv run --frozen --no-dev --project ${{ github.action_path }} python -m boostsec.registry_validator.upload_rules_db \
           --api-endpoint ${{ inputs.api_endpoint }} --api-token ${{ inputs.api_token }} \
           --registry-path ${{ inputs.registry_path }}
       shell: bash
       env:
-        PYTHONPATH: ${{ github.action_path }}
         BOOSTSEC_DOC_BASE_URL: ${{ inputs.docs_url }}

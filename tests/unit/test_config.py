@@ -1,4 +1,5 @@
 """Tests for shared module."""
+
 from pathlib import Path
 
 from boostsec.registry_validator.config import RegistryConfig

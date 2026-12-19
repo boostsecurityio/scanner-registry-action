@@ -419,9 +419,11 @@ def test_validate_imports_circular_import(
     )
 
     _create_module_rules(
-        registry_config.rules_realm_path
-        if from_realm
-        else registry_config.scanners_path,
+        (
+            registry_config.rules_realm_path
+            if from_realm
+            else registry_config.scanners_path
+        ),
         "namespace2/module-b",
         """
         import:
@@ -443,9 +445,11 @@ def test_validate_imports_missing_import(
 ) -> None:
     """Should notify & exit if an import doesn't exists."""
     _create_module_rules(
-        registry_config.rules_realm_path
-        if from_realm
-        else registry_config.scanners_path,
+        (
+            registry_config.rules_realm_path
+            if from_realm
+            else registry_config.scanners_path
+        ),
         "namespace/module-a",
         """
         import:

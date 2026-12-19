@@ -1,42 +1,43 @@
-[tool.poetry]
+[project]
 name = "scanner-registry-action"
 version = "1.0.0"
 description = "A GitHub Action to scan the Registry repository"
 authors = []
-packages = [{ include = "boostsec" }]
-include = ["boostsec/registry_validator/py.typed"]
-
-[tool.poetry.dependencies]
-python = "^3.9"
-PyYAML = "^6.0"
-requests = "^2.28.1"
-gql = {extras = ["requests"], version = "^3.4.0"}
-typer = "^0.9.0"
-pydantic = "^1.10.9"
-
-[tool.poetry.extras]
-testing = [
+requires-python = "==3.15.*"
+dependencies = [
+    "PyYAML>=6.0.5",
+    "requests>=2.34.2",
+    "gql[requests]>=4.4",
+    "typer>=0.28",
+    # capped: v1 validators and error-type mapping; v2 changes error output — https://github.com/boostsecurityio/workspace/issues/889
+    "pydantic>=1.10.27,<2",
 ]
 
-[tool.poetry.group.dev.dependencies]
-bandit = "1.7.2"  # https://github.com/tylerwince/flake8-bandit/issues/21
-black = "^23.3.0"
-coverage = "^6.2"
-mypy = "^1.3.0"
-pytest = "^7.0.1"
-pytest-cov = "^4.0.0"
-ruff = "^0.0.281"
-requests-mock = "^1.10.0"
-types-jsonschema = "^3.2.0"
-types-PyYAML = "^6.0.11"
-types-requests = "^2.28.10"
-pydantic-factories = "^1.17.3"
+[dependency-groups]
+dev = [
+    "bandit>=1.9.4",
+    "black>=26.12",
+    "coverage>=7.18",
+    "mypy>=2.5",
+    "pytest>=9.2",
+    "ruff>=0.17.8",
+    "requests-mock>=1.12.1",
+    "types-PyYAML>=6.0.12.20261217",
+    "types-requests>=2.33.0.20261030",
+    "polyfactory>=3.5",
+]
 
-[tool.black]
-target-version = ['py39']
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
 
-[tool.coverage.report]
-omit = ["alembic/*"]
+[tool.uv.build-backend]
+module-name = "boostsec.registry_validator"
+module-root = ""
+
+[tool.coverage.run]
+source = ["boostsec.registry_validator"]
+patch = ["subprocess"]
 
 [tool.mypy]
 namespace_packages=true
@@ -55,6 +56,8 @@ warn_untyped_fields = true
 
 [tool.ruff]
 exclude = [".venv"]
+
+[tool.ruff.lint]
 select = [
     "A",  # flake8-builtins
     #"ARG",  # flake8-unused-arguments  # TODO: re-enable
@@ -83,21 +86,21 @@ ignore = [
     "N818",  # exception name '...' should be named with an Error suffix
 ]
 
-[tool.ruff.isort]
+[tool.ruff.lint.isort]
 known-third-party = ["boostsec"]
 known-first-party = ["boostsec.registry_validator"]
 
-[tool.ruff.mccabe]
+[tool.ruff.lint.mccabe]
 max-complexity = 7
 
-[tool.ruff.pep8-naming]
+[tool.ruff.lint.pep8-naming]
 classmethod-decorators = [
     "classmethod",
     "pydantic.validator",
     "pydantic.root_validator"
 ]
 
-[tool.ruff.per-file-ignores]
+[tool.ruff.lint.per-file-ignores]
 "tests/*" = [
     "S101",  # Use of `assert` detected
     "S105",  # Possible hardcoded password
@@ -105,9 +108,4 @@ classmethod-decorators = [
 ]
 
 [tool.pytest.ini_options]
-minversion = "6.0"
-# Disable anyio to avoid conflict and force asyncio to load before entrypoints
-# https://docs.pytest.org/en/6.2.x/writing_plugins.html#plugin-discovery-order-at-tool-startup
-addopts = ["-p", "no:anyio", "-p", "asyncio"]
 testpaths = ["tests"]
-asyncio_mode = "auto"
