@@ -1,4 +1,5 @@
 """Test."""
+
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -57,7 +58,7 @@ def _create_rules_realm(tmp_path: Path, namespace: str) -> None:
     rule_yaml.touch()
 
 
-@pytest.fixture()
+@pytest.fixture
 def create_unique_modules(scanners_path: Path) -> Path:
     """Create a module.yaml file."""
     _create_module_yaml(scanners_path, "test1")

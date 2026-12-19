@@ -7,7 +7,7 @@ executors:
 
     machine:
       docker_layer_caching: true
-      image: ubuntu-2004:202111-02
+      image: ubuntu-2204:2024.04.1
 
 workflows:
   version: 2
@@ -19,23 +19,32 @@ workflows:
 jobs:
   test:
     executor: default
+    environment:
+      UV_PYTHON: "3.15"
     steps:
       - checkout
       - restore_cache:
           keys:
-            - venv-0-{{ .Branch }}-{{ checksum "poetry.lock" }}
-            - venv-0-{{ .Branch }}-
-            - venv-0-main-
+            - uv-0-{{ .Branch }}-{{ checksum "uv.lock" }}
+            - uv-0-{{ .Branch }}-
+            - uv-0-main-
       - run:
-          name: install poetry
-          command: pip3 install --pre "poetry==1.4.2"
+          name: install uv
+          command: pip3 install "uv==0.13.4"
+      - run:
+          name: install python
+          command: uv python install 3.15
       - run:
           command: make install
       - run:
           command: make lint
       - run:
           command: make test
+      - run:
+          name: prune uv cache
+          command: uv cache prune --ci
       - save_cache:
-          key: venv-0-{{ .Branch }}-{{ checksum "poetry.lock" }}
+          key: uv-0-{{ .Branch }}-{{ checksum "uv.lock" }}
           paths:
-            - /home/circleci/.cache/pypoetry/virtualenvs
+            - /home/circleci/.cache/uv
+            - /home/circleci/.local/share/uv/python

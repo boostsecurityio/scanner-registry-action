@@ -8,7 +8,7 @@ from urllib.parse import urljoin
 
 import typer
 import yaml
-from gql import Client, gql
+from gql import Client, GraphQLRequest, gql
 from gql.transport.requests import RequestsHTTPTransport
 
 from boostsec.registry_validator.config import RegistryConfig
@@ -21,8 +21,7 @@ from boostsec.registry_validator.models import (
 from boostsec.registry_validator.parameters import ApiEndpoint, ApiToken, RegistryPath
 from boostsec.registry_validator.schema import RulesDbSchema, RulesSchema
 
-MUTATION = gql(
-    """
+MUTATION = gql("""
 mutation setRules($rules: RuleInputSchemas!) {
     setRules(namespacedRules: $rules){
         __typename
@@ -33,8 +32,7 @@ mutation setRules($rules: RuleInputSchemas!) {
             errorMessage
         }
     }
-}"""
-)
+}""")
 
 app = typer.Typer()
 
@@ -247,27 +245,29 @@ def upload_rules_db(
 
     try:
         response = gql_session.execute(
-            MUTATION,
-            variable_values={
-                "rules": {
-                    "namespace": scanner.namespace,
-                    "defaultRule": default,
-                    "ruleInputs": [
-                        {
-                            "categories": rule.categories,
-                            "description": rule.description,
-                            "driver": scanner.driver,
-                            "group": rule.group,
-                            "name": rule.name,
-                            "prettyName": rule.pretty_name,
-                            "ref": rule.ref,
-                            "recommended": rule.recommended,
-                            "remediation": rule.remediation,
-                        }
-                        for rule in rules.values()
-                    ],
+            GraphQLRequest(
+                MUTATION,
+                variable_values={
+                    "rules": {
+                        "namespace": scanner.namespace,
+                        "defaultRule": default,
+                        "ruleInputs": [
+                            {
+                                "categories": rule.categories,
+                                "description": rule.description,
+                                "driver": scanner.driver,
+                                "group": rule.group,
+                                "name": rule.name,
+                                "prettyName": rule.pretty_name,
+                                "ref": rule.ref,
+                                "recommended": rule.recommended,
+                                "remediation": rule.remediation,
+                            }
+                            for rule in rules.values()
+                        ],
+                    },
                 },
-            },
+            )
         )
     except Exception as e:  # noqa: BLE001
         _log_error_and_exit(f"Failed to upload rules: {e}.")

@@ -1,6 +1,5 @@
 """Test for scanners & rules schemas."""
 
-
 from typing import Optional
 
 import pytest
@@ -40,7 +39,7 @@ def test_validate_rule_name_with_valid_name() -> None:
 
 def test_validate_rule_name_with_invalid_name() -> None:
     """Should raise if rule name doesn't match its id."""
-    with pytest.raises(ValidationError, match='Rule name .* does not match ".*"'):
+    with pytest.raises(ValidationError, match=r'Rule name .* does not match ".*"'):
         RulesDbSchemaFactory.build(
             rules={"test": RuleSchemaFactory.build(name="invalid")}
         )
@@ -65,7 +64,7 @@ def test_validate_multiple_defaults() -> None:
 def test_validate_default_invalid_name() -> None:
     """Should raises if default rule as an invalid name."""
     with pytest.raises(
-        ValidationError, match='Default rule name ".*" does not match ".*"'
+        ValidationError, match=r'Default rule name ".*" does not match ".*"'
     ):
         RulesDbSchemaFactory.build(
             default={
@@ -81,7 +80,7 @@ def test_validate_all_in_category_with_valid_category() -> None:
 
 def test_validate_all_in_category_with_invalid_category() -> None:
     """Should raises if ALL is missing in categories."""
-    with pytest.raises(ValidationError, match='Rule .* is missing category "ALL"'):
+    with pytest.raises(ValidationError, match=r'Rule .* is missing category "ALL"'):
         RuleSchemaFactory.build(categories=["invalid"])
 
 
@@ -94,7 +93,7 @@ def test_validate_description_length_with_invalid_description() -> None:
     """Should raises if rule description is too long."""
     with pytest.raises(
         ValidationError,
-        match="Rule .* has a description longer than 512 characters",
+        match=r"Rule .* has a description longer than 512 characters",
     ):
         RuleSchemaFactory.build(description="Lorem Ipsum " * 43)
 

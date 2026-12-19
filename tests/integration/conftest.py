@@ -1,4 +1,5 @@
 """Conftest."""
+
 import shutil
 from pathlib import Path
 from subprocess import check_call
@@ -9,15 +10,15 @@ import pytest
 DATADIR = Path(__file__).parent / "samples"
 
 
-@pytest.fixture()
+@pytest.fixture
 def registry_path(tmp_path: Path) -> Path:
     """Return a temporary registry directory."""
     registry = tmp_path / "registry"
     registry.mkdir(parents=True)
 
-    check_call(["git", "init"], cwd=registry)  # noqa: S603 S607
+    check_call(["git", "init"], cwd=registry)  # noqa: S607
     check_call(
-        ["git", "commit", "--allow-empty", "-m", "first commit"],  # noqa: S603 S607
+        ["git", "commit", "--allow-empty", "-m", "first commit"],  # noqa: S607
         cwd=registry,
     )
 
@@ -27,14 +28,14 @@ def registry_path(tmp_path: Path) -> Path:
 CommitChanges = Callable[[], None]
 
 
-@pytest.fixture()
+@pytest.fixture
 def commit_changes(registry_path: Path) -> CommitChanges:
     """Commit all changes in the git_root repo."""
 
     def commit() -> None:
-        check_call(["git", "add", "-A"], cwd=registry_path)  # noqa: S603 S607
+        check_call(["git", "add", "-A"], cwd=registry_path)  # noqa: S607
         check_call(
-            ["git", "commit", "--allow-empty", "-am", "commit"],  # noqa: S603 S607
+            ["git", "commit", "--allow-empty", "-am", "commit"],  # noqa: S607
             cwd=registry_path,
         )
 
@@ -44,7 +45,7 @@ def commit_changes(registry_path: Path) -> CommitChanges:
 UseSample = Callable[[str], None]
 
 
-@pytest.fixture()
+@pytest.fixture
 def use_sample(registry_path: Path) -> UseSample:
     """Copy the sample module to the temp registry."""
 

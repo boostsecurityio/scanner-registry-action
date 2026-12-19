@@ -3,52 +3,36 @@
 #
 install:  ## Install repository dependencies
 install: .phony
-	poetry install --no-ansi --sync --extras testing
+	uv sync --locked
 
 update:  ## Update the lock file and virtualenv
-update: poetry.lock install
-
-upgrade:  ## Update repository dependencies
-upgrade: cruft.update update
+update: uv.lock install
 
 format:  ## Run code formatters
 format: .phony
-	poetry run ruff --select I --fix .
-	poetry run black .
+	uv run ruff check --select I --fix .
+	uv run black .
 
 lint:  ## Run linters
 lint: .phony
-	@echo "Checking if poetry.lock is up-to-date with pyproject.toml"
-	@poetry lock --check
-	@echo "Checking for poetry.lock version."
-	@if ! grep 'lock-version = "2.0"' poetry.lock >/dev/null 2>&1; then \
-	    printf "\e[31mpoetry.lock is using an outdated lock-version. Ensure you have the latest poetry version.\e[0m\n"; \
-		exit 1; \
-	fi
+	@echo "Checking if uv.lock is up-to-date with pyproject.toml"
+	@uv lock --check
 	@echo "Checking for .rej files."
 	@if [ `git ls-files '*.rej' | wc -l` -gt 0 ]; then \
 		printf "\e[31m.rej files found\e[0m\n"; \
 		exit 1; \
 	fi
-
-	poetry run mypy .
-	poetry run ruff .
+	uv run mypy .
+	uv run ruff check .
+	uv run black --check .
 
 test: ## Run pytest
 test: .phony
-	# https://pytest-cov.readthedocs.io/en/latest/plugins.html
-	COV_CORE_SOURCE=action.scanner \
-	COV_CORE_CONFIG=.coveragerc \
-	COV_CORE_DATAFILE=.coverage.eager \
-	poetry run pytest \
-		--cov --cov-append --cov-report term-missing --cov-fail-under=100 \
-		--verbosity=1
+	uv run coverage run -m pytest --verbosity=1
+	uv run coverage report --show-missing --fail-under=100
 
 #
 # Private targets
 #
-poetry.lock: .phony
-	poetry update --lock
-
-cruft.update: .phony
-	cruft update
+uv.lock: .phony
+	uv lock --upgrade
