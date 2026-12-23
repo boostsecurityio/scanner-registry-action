@@ -1,5 +1,7 @@
 """Upload rules integrations tests."""
 
+import base64
+import json
 from pathlib import Path
 from urllib.parse import urljoin
 
@@ -127,10 +129,47 @@ def test_main_simple_scanner(
     }
 
     assert result.exit_code == 0
-    assert (
-        result.stdout
-        == 'Uploading rules "boostsecurityio/simple-scanner" "Simple Scanner"...\n'
+    assert result.stdout == (
+        f"Uploading rules to {url}\n"
+        'Uploading rules "boostsecurityio/simple-scanner" "Simple Scanner"...\n'
     )
+
+
+def test_main_uploads_to_token_audience(
+    cli_runner: CliRunner,
+    registry_path: Path,
+    requests_mock: Mocker,
+    commit_changes: CommitChanges,
+    use_sample: UseSample,
+) -> None:
+    """A system key's `aud` overrides --api-endpoint, and the key is never printed."""
+    audience = "https://api.eu.boostsecurity.io/"
+    payload = base64.urlsafe_b64encode(json.dumps({"aud": audience}).encode())
+    token = f"bss_header.{payload.decode().rstrip('=')}.signature"
+    requests_mock.post(
+        urljoin(audience, "/rules-management/graphql"),
+        json={"data": {"setRules": {"__typename": "RuleSuccessSchema"}}},
+    )
+
+    use_sample("scanners/boostsecurityio/simple-scanner")
+    commit_changes()
+
+    result = cli_runner.invoke(
+        app,
+        [
+            "--api-endpoint",
+            "https://my_endpoint/",
+            "--api-token",
+            token,
+            "--registry-path",
+            str(registry_path),
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert requests_mock.call_count == 1
+    assert result.stdout.startswith(f"Uploading rules to {audience}\n")
+    assert token not in result.stdout
 
 
 @pytest.mark.parametrize(

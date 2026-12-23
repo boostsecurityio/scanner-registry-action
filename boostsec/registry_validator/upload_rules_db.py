@@ -1,5 +1,7 @@
 """Uploads the Rules DB file."""
 
+import base64
+import json
 import sys
 from pathlib import Path
 from subprocess import check_call, check_output
@@ -205,6 +207,25 @@ def get_updated_scanners(
     return [scanner for scanner in rollup_scanners if scanner.updated]
 
 
+def endpoint_from_token(api_token: str, api_endpoint: str) -> str:
+    """Return the `aud` claim of a `<prefix>_<jwt>` api key, else `api_endpoint`.
+
+    The claim is read unverified: it only routes the request, the api
+    authenticates the key itself.
+    """
+    try:
+        segments = api_token.partition("_")[2].split(".")
+        if len(segments) != 3:
+            return api_endpoint
+        payload = segments[1] + "=" * (-len(segments[1]) % 4)
+        claims = json.loads(base64.urlsafe_b64decode(payload))
+    except (ValueError, RecursionError):
+        return api_endpoint
+
+    audience = claims.get("aud") if isinstance(claims, dict) else None
+    return audience if isinstance(audience, str) and audience else api_endpoint
+
+
 def _get_header(api_token: str) -> dict[str, str]:
     """Get the header."""
     return {
@@ -306,6 +327,8 @@ def main(
         print("No module rules to update.")
         return None
 
+    api_endpoint = endpoint_from_token(api_token, api_endpoint)
+    print(f"Uploading rules to {api_endpoint}")
     for scanner in scanners_to_update:
         upload_rules_db(scanner, api_endpoint, api_token)
 
