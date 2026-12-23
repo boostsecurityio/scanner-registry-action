@@ -1,5 +1,7 @@
 """Test."""
 
+import base64
+import json
 from pathlib import Path
 from subprocess import check_call
 from typing import Any, Optional
@@ -18,6 +20,7 @@ from boostsec.registry_validator.testing.factories import (
     ScannerNamespaceFactory,
 )
 from boostsec.registry_validator.upload_rules_db import (
+    endpoint_from_token,
     find_updated_namespaces,
     get_updated_scanners,
     load_rules_realm,
@@ -445,3 +448,40 @@ def test_find_updated_namespaces_no_rules(
     _commit_all_changes(registry_path)
 
     assert find_updated_namespaces(registry_path, scanners_path) == set()
+
+
+INPUT_ENDPOINT = "https://api.boostsecurity.io"
+AUDIENCE = "https://api.eu.boostsecurity.io"
+
+
+def _system_key(payload: bytes) -> str:
+    """Build a `bss_<jwt>` key around a raw payload, base64url without padding."""
+    encoded = base64.urlsafe_b64encode(payload).decode().rstrip("=")
+    return f"bss_header.{encoded}.signature"
+
+
+def _claims(claims: object) -> str:
+    """Build a system key whose payload is the JSON-encoded claims."""
+    return _system_key(json.dumps(claims).encode())
+
+
+@pytest.mark.parametrize(
+    ("token", "expected"),
+    [
+        pytest.param(_claims({"aud": AUDIENCE}), AUDIENCE, id="aud"),
+        pytest.param("bss_legacy-key", INPUT_ENDPOINT, id="legacy-key"),
+        pytest.param("bss_a.b.c.d", INPUT_ENDPOINT, id="four-segments"),
+        pytest.param("bss_h.a.s", INPUT_ENDPOINT, id="not-base64url"),
+        pytest.param(_system_key(b"not json"), INPUT_ENDPOINT, id="not-json"),
+        pytest.param(_claims(["aud", AUDIENCE]), INPUT_ENDPOINT, id="not-object"),
+        pytest.param(_claims({"sub": "x"}), INPUT_ENDPOINT, id="aud-missing"),
+        pytest.param(_claims({"aud": ""}), INPUT_ENDPOINT, id="aud-empty"),
+        pytest.param(_claims({"aud": [AUDIENCE]}), INPUT_ENDPOINT, id="aud-not-str"),
+        pytest.param(
+            _system_key(b"[" * 10_000), INPUT_ENDPOINT, id="deeply-nested-json"
+        ),
+    ],
+)
+def test_endpoint_from_token(token: str, expected: str) -> None:
+    """The key's `aud` wins when well-formed; anything else falls back to input."""
+    assert endpoint_from_token(token, INPUT_ENDPOINT) == expected
